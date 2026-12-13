@@ -1,0 +1,12 @@
+{
+  "name": "rubiz-map-tools",
+  "private": true,
+  "description": "Rasterises Natural Earth borders (via world-atlas) into the game's real-world maps",
+  "scripts": {
+    "maps": "node build_maps.js && node name_maps.js"
+  },
+  "dependencies": {
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  }
+}

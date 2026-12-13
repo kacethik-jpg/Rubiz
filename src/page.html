@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Рубеж</title>
+<meta name="claude:search" content="Рубеж — пиксельная стратегия захвата территорий для телефона в духе OpenFront и territorial.io. Игрок выбирает лобби или создаёт своё с картой мира, Европы и других регионов или сгенерированной картой, правилами и размером, захватывает страны-ботов, заключает союзы, строит города, заводы, порты, аэропорты, флот и ракеты. Есть магазин тем карты и скинов территории за просмотр рекламы.">
+<meta name="theme-color" content="#0e1a22">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- Для запуска в Telegram добавьте сюда: <script src="https://telegram.org/js/telegram-web-app.js"></script> -->
+<style>
+:root{color-scheme:dark;--bg:#0e1a22;--panel:rgba(12,22,30,.92);--line:rgba(255,255,255,.11);--ink:#eef3f6;--mute:#93a7b4;--me:#7d5cff;--hit:#ff6a4d;--ok:#3fd394;--gold:#f5c542}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 Rubik,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.n{font-family:"Russo One",Rubik,sans-serif}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+[hidden]{display:none!important}
+#cv{position:fixed;inset:0;touch-action:none;display:block}
+.ghost{height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font-size:14px}
+.go{height:46px;padding:0 20px;border-radius:11px;background:var(--hit);color:#1b0f0c;font:16px "Russo One"}
+.go:disabled{background:rgba(255,255,255,.12);color:var(--mute)}
+.okb{background:var(--ok);color:#06231a}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+canvas.th{display:block;width:100%;image-rendering:pixelated;border-radius:8px;background:#34608c}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<style>
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 0;display:flex;gap:6px;pointer-events:none}
+#hud>*{pointer-events:auto}
+#trp{flex:1;padding:6px 10px 8px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+#tv{font-size:18px}
+#tm{color:var(--mute);font-size:12px}
+#tg{color:var(--ok);font-size:12px}
+.bar{height:5px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--me);border-radius:3px;transition:width .2s}
+.sm{padding:6px 8px;text-align:center;display:flex;flex-direction:column;justify-content:center;line-height:1.2}
+.sm b{font-size:16px;font-weight:400;white-space:nowrap}
+.sm span{font-size:11px;color:var(--mute);white-space:nowrap}
+#gld{min-width:70px}
+#gld b{color:var(--gold)}
+#bLb{min-width:62px}
+.ib{width:44px;display:grid;place-items:center}
+#lb{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 66px);width:min(270px,calc(100vw - 20px));padding:8px 10px}
+#lb h3{margin:0 0 4px;font:13px "Russo One";color:var(--mute);font-weight:400}
+#lbm{font-size:11px;color:var(--gold);margin:0 0 6px}
+.lr{display:grid;grid-template-columns:18px 10px minmax(0,1fr) auto;gap:6px;align-items:center;font-size:13px;padding:3px 0}
+.lr i{width:10px;height:10px;border-radius:3px}
+.lr span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lr.me{color:#cfc2ff;font-weight:700}
+.lr.al span{color:#9ef0c8}
+.lr em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums}
+#toasts{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 70px);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;padding:0 12px;z-index:30}
+.tst{padding:8px 14px;border-radius:10px;font-size:14px;max-width:420px;text-align:center;animation:tin .25s ease-out}
+.tst.bad{border-color:rgba(255,106,77,.6);color:#ffd2c8}
+.tst.good{border-color:rgba(63,211,148,.6);color:#c9f5e1}
+@keyframes tin{from{opacity:0;transform:translateY(-6px)}}
+#fxbar{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 64px);display:flex;flex-wrap:wrap;gap:5px;pointer-events:none;z-index:5}
+#fxbar span{font-size:12px;padding:4px 9px;border-radius:8px;background:var(--panel);border:1px solid var(--line)}
+#fxbar span.g{color:var(--gold);border-color:rgba(245,197,66,.5)}
+#fxbar span.r{color:#ffb3a3;border-color:rgba(255,106,77,.5)}
+#fxbar span.c{color:#9ee6ff;border-color:rgba(120,210,255,.5)}
+#ugrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#ugrid button{min-height:78px;border-radius:11px;background:rgba(255,255,255,.07);padding:8px;text-align:left;display:flex;flex-direction:column;gap:3px}
+#ugrid button b{font:14px "Russo One";font-weight:400;display:flex;gap:6px;align-items:center}
+#ugrid button span{font-size:11.5px;color:var(--mute);line-height:1.3}
+#ugrid button:disabled{opacity:.45}
+.ucd{font:12px Rubik;color:var(--gold);margin-left:auto;margin-right:8px}
+#req{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 66px);max-width:460px;margin:0 auto;padding:10px 10px 10px 14px;display:flex;align-items:center;gap:8px;border-color:rgba(63,211,148,.6);animation:tin .25s ease-out}
+#req div{flex:1;font-size:14px}
+#req i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+#req .go{height:40px;padding:0 14px;font-size:14px}
+#req .ghost{height:40px}
+</style>
+<header id="hud" hidden>
+  <div id="trp" class="box">
+    <div class="row"><span><b id="tv" class="n">0</b> <span id="tm">/ 0</span></span><span id="tg" class="n">+0</span></div>
+    <div class="bar"><i id="tb"></i></div>
+  </div>
+  <div id="gld" class="box sm"><b id="gv" class="n">0</b><span id="gi">+0</span></div>
+  <button id="bLb" class="box sm" aria-label="Рейтинг"><b id="sh" class="n">0%</b><span id="rk">#1</span></button>
+  <button id="bPs" class="box ib" aria-label="Пауза"><svg class="i" viewBox="0 0 24 24"><path id="psI" d="M9 5v14M15 5v14"/></svg></button>
+</header>
+<aside id="lb" class="box" hidden><h3><span data-i="top">Рейтинг</span> · <span id="lbt">00:00</span></h3><p id="lbm"></p><div id="lbl"></div></aside>
+<div id="req" class="box" hidden><div id="reqT"></div><button id="reqY" class="go okb" data-i="accept">Принять</button><button id="reqN" class="ghost" data-i="decline">Нет</button></div>
+<div id="fxbar"></div>
+<div id="toasts"></div>
+
+<style>
+#bot{position:fixed;left:0;right:0;bottom:0;padding:0 10px calc(env(safe-area-inset-bottom) + 10px);display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#bot>*{pointer-events:auto}
+#atk{display:flex;flex-direction:column;align-items:flex-start;gap:5px;pointer-events:none}
+.at{pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:38px;padding:5px 6px 5px 10px;max-width:100%;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:14px}
+.at i{width:10px;height:10px;border-radius:3px;flex:none}
+.at b{font-size:14px;font-weight:400}
+.at span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:44vw}
+.at em{font-style:normal;font-size:12px;padding:5px 9px;border-radius:7px;flex:none}
+.at.out b{color:#bfb0ff}
+.at.out em{background:rgba(255,255,255,.1)}
+.at.in{border-color:rgba(255,106,77,.55)}
+.at.in b{color:#ff9a84}
+.at.in em{background:var(--hit);color:#1b0f0c;font-weight:700}
+.at.boat{border-style:dashed;padding-right:10px}
+.at.boat svg{width:16px;height:16px}
+#place{padding:8px 8px 8px 14px;display:flex;align-items:center;gap:10px;border-color:rgba(245,197,66,.55)}
+#place>div{flex:1}
+#place b{display:block;font-size:14px;font-weight:500}
+#place span{font-size:12px;color:var(--mute)}
+#nk{display:flex;gap:5px;margin-top:6px}
+#nk{flex-wrap:wrap}
+#nk button{height:34px;padding:0 9px;border-radius:8px;background:rgba(255,255,255,.08);font-size:12px}
+#nk button.lock{opacity:.45}
+#nk button.on{background:rgba(255,106,77,.3);outline:1px solid var(--hit)}
+#nk em{font:12px "Russo One";font-style:normal;color:var(--gold);margin-left:4px}
+.sheet2{padding:10px}
+.sheet2 h4{margin:0 0 8px;font:14px "Russo One";font-weight:400;display:flex;justify-content:space-between;align-items:center}
+.sheet2 h4 button{width:36px;height:32px;border-radius:8px;background:rgba(255,255,255,.08)}
+#bgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#bgrid button{min-height:84px;border-radius:10px;background:rgba(255,255,255,.07);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;line-height:1.15;text-align:center}
+#bgrid small{font-size:12px;font-weight:500}
+#bgrid em{font:11px "Russo One";font-style:normal;color:var(--gold)}
+#bgrid i{font-style:normal;font-size:10px;color:var(--mute)}
+#bgrid i b{color:var(--gold);font-weight:500}
+#bgrid button.off{opacity:.42}
+#dlist{max-height:42vh;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.dr{display:grid;grid-template-columns:10px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 4px 6px 8px;border-radius:9px;background:rgba(255,255,255,.05)}
+.dr i{width:10px;height:10px;border-radius:3px}
+.dr span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}
+.dr span small{display:block;font-size:11px;color:var(--mute)}
+.rel{font-size:11px;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.08);color:var(--mute);white-space:nowrap}
+.rel.al{background:rgba(63,211,148,.18);color:#9ef0c8}
+.rel.war{background:rgba(255,106,77,.18);color:#ffb3a3}
+.rel.tr{background:rgba(245,197,66,.18);color:#f8dc8a}
+.dr button,.pcb button{height:38px;padding:0 12px;border-radius:9px;background:rgba(255,255,255,.1);font-size:13px;white-space:nowrap}
+.dr button.y,.pcb button.y{background:var(--ok);color:#06231a;font-weight:700}
+.dr button.r,.pcb button.r{background:rgba(255,106,77,.25);color:#ffc9bd}
+.pch{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.pch i{width:16px;height:16px;border-radius:4px}
+.pch b{font:17px "Russo One";font-weight:400;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pcs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px}
+.pcs div{background:rgba(255,255,255,.06);border-radius:9px;padding:6px 4px;text-align:center}
+.pcs b{display:block;font:15px "Russo One";font-weight:400}
+.pcs span{font-size:10.5px;color:var(--mute)}
+.pcb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.pcb button{height:44px}
+.pcb .atkb{background:var(--hit);color:#1b0f0c;font-weight:700}
+.bch{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.bch>svg{width:26px;height:26px;color:var(--gold)}
+.bch b{font:17px "Russo One";font-weight:400;flex:1}
+.lvp{display:flex;gap:4px}
+.lvp i{width:18px;height:6px;border-radius:3px;background:rgba(255,255,255,.15)}
+.lvp i.on{background:var(--gold)}
+.perk{margin:0 0 6px;padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.06);font-size:13px;line-height:1.35}
+.perk small{display:block;font-size:11px;color:var(--mute);margin-bottom:1px}
+.perk.nx{background:rgba(245,197,66,.1);color:#f8e3a6}
+.chg{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);margin:0 0 8px}
+.chg i{width:12px;height:12px;border-radius:50%;background:#3fd394}
+.chg i.off{background:rgba(255,255,255,.18)}
+.bcb{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:6px}
+.bcb button{height:46px;border-radius:10px;font-size:14px;font-weight:500}
+.bcb .upb{background:var(--gold);color:#2a2105}
+.bcb .upb:disabled{background:rgba(255,255,255,.1);color:var(--mute)}
+.bcb .delb{background:rgba(255,106,77,.18);color:#ffc2b5}
+.bcb .delb.sure{background:var(--hit);color:#1b0f0c}
+.tst b{color:var(--gold);margin-left:6px}
+#ctl{padding:8px 8px 9px}
+#acts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:8px}
+#acts button{height:54px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}
+#acts small{font-size:11px;color:#d6e1e7;white-space:nowrap}
+#acts em{font:10.5px "Russo One";font-style:normal;color:var(--gold);white-space:nowrap}
+#acts button.on{border-color:var(--gold);background:rgba(245,197,66,.16)}
+#acts button.off{opacity:.45}
+#ctl .row{align-items:center;padding:0 4px}
+#ctl .row>div:first-child{white-space:nowrap}
+#ctl label{font-size:13px;color:var(--mute)}
+#pv{font-size:20px;color:#ffb3a3;margin-left:6px}
+#pt{font-size:12px;color:var(--mute);margin-left:5px}
+.chips{display:flex;gap:4px}
+.chips button{min-width:40px;height:36px;border-radius:9px;background:rgba(255,255,255,.08);font:13px "Russo One"}
+.chips button.on{background:var(--hit);color:#1b0f0c}
+</style>
+<div id="bot">
+  <div id="atk"></div>
+  <div id="place" class="box" hidden><div><b id="plT"></b><span id="plS"></span><div id="nk" hidden><button data-k="a"><span data-i="atom">Атомная</span><em id="nkA"></em></button><button data-k="h"><span data-i="hbomb">Водородная</span><em id="nkH"></em></button><button data-k="m"><span data-i="mirv">Кассетная</span><em id="nkM"></em></button><button data-k="b"><span data-i="bomber">Авиаудар</span><em id="nkB"></em></button></div></div><button id="plX" class="ghost" data-i="cancel">Отмена</button></div>
+  <div id="bsh" class="box sheet2" hidden><h4><span data-i="buildT">Постройки</span><button class="x" aria-label="Закрыть">✕</button></h4><div id="bgrid"></div></div>
+  <div id="dip" class="box sheet2" hidden><h4><span data-i="dipT">Дипломатия</span><button class="x" aria-label="Закрыть">✕</button></h4><div id="dlist"></div></div>
+  <div id="pcard" class="box sheet2" hidden></div>
+  <div id="bcard" class="box sheet2" hidden></div>
+  <div id="ush" class="box sheet2" hidden><h4><span data-i="ultT">Ульта</span><span id="ucd" class="ucd"></span><button class="x" aria-label="Закрыть">✕</button></h4><div id="ugrid"></div></div>
+  <footer id="ctl" class="box" hidden>
+    <div id="acts"></div>
+    <div class="row">
+      <div><label data-i="atk">Атака</label><b id="pv" class="n">25%</b><span id="pt"></span></div>
+      <div class="chips" id="chips"><button data-p="10">10</button><button data-p="25">25</button><button data-p="50">50</button><button data-p="75">75</button><button data-p="100">100</button></div>
+    </div>
+  </footer>
+</div>
+
+<style>
+#spawn{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 10px);padding:10px 12px;display:flex;align-items:center;gap:12px;max-width:520px;margin:0 auto}
+#spawn div{flex:1}
+#spawn b{display:block;font:17px "Russo One";font-weight:400}
+#spawn span{font-size:13px;color:var(--mute)}
+#pause{position:fixed;inset:0;display:grid;place-items:center;background:rgba(8,14,19,.45);pointer-events:none}
+#pause b{font:22px "Russo One";font-weight:400;padding:12px 22px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:rgba(8,14,19,.7);z-index:40}
+#load b{font:18px "Russo One";font-weight:400;padding:14px 22px}
+</style>
+<div id="spawn" class="box" hidden>
+  <div><b data-i="pick">Выберите стартовую точку</b><span><span data-i="pickSub">Нажмите на свободную землю</span> · <span id="cd" class="n">15</span></span></div>
+  <button id="bGo" class="go" disabled data-i="go">В бой</button>
+</div>
+<div id="pause" hidden><b class="box" data-i="pause">Пауза</b></div>
+<div id="load" hidden><b class="box" data-i="loading">Генерируем карту…</b></div>
+
+<style>
+#menu{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.hero{height:36vh;min-height:220px;display:flex;flex-direction:column;justify-content:flex-end;padding:0 18px 12px;background:linear-gradient(to bottom,rgba(14,26,34,0) 45%,rgba(14,26,34,.85) 100%);pointer-events:none}
+.hero h1{font:46px/1 "Russo One";font-weight:400;margin:0;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.hero h1 i{font-style:normal;color:var(--hit)}
+.hero p{margin:4px 0 0;color:#d4e0e7;font-size:14px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.mbody{background:var(--bg);padding:10px 0 calc(env(safe-area-inset-bottom) + 20px);min-height:64vh}
+.wrap{max-width:520px;margin:0 auto;padding:0 16px}
+.top{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+#nm{flex:1;height:46px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.06);padding:0 14px;font-size:16px}
+.tok{height:46px;display:flex;align-items:center;gap:6px;padding:0 12px;border-radius:11px;background:rgba(245,197,66,.12);border:1px solid rgba(245,197,66,.4);color:var(--gold);font:16px "Russo One"}
+.tok svg{width:18px;height:18px}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 8px}
+.sec h2{margin:0;font:18px "Russo One";font-weight:400}
+.sec span{font-size:12px;color:var(--mute)}
+#lobs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 16px 6px;max-width:520px;margin:0 auto;scrollbar-width:none}
+#lobs::-webkit-scrollbar{display:none}
+.lc{flex:0 0 82%;scroll-snap-align:center;background:#13232e;border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.lc canvas.th{height:130px;object-fit:cover}
+.lch{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.lch b{display:block;font:17px "Russo One";font-weight:400}
+.lch span{font-size:12px;color:var(--mute)}
+.lch em{font:15px "Russo One";font-style:normal;color:var(--gold);white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:4px;min-height:24px}
+.tags i{font-style:normal;font-size:11.5px;padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.08);color:#d7e2e8}
+.tags i.k{background:rgba(255,106,77,.2);color:#ffc2b5}
+.lc .go{width:100%}
+.dots{display:flex;justify-content:center;gap:5px;margin:4px 0 12px}
+.dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.2)}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.big{height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;font:16px "Russo One"}
+.big.dark{background:#f2ead8;color:#1b1f24}
+.big.lite{background:rgba(255,255,255,.08);border:1px solid var(--line);position:relative}
+.big .dot{position:absolute;top:8px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--hit)}
+.rankc{width:100%;display:flex;align-items:center;gap:10px;padding:8px 12px;margin:-4px 0 12px;border-radius:12px;background:rgba(125,92,255,.14);border:1px solid rgba(125,92,255,.4);text-align:left}
+.rankc b{font:15px "Russo One";font-weight:400}
+.rankc span{font-size:12px;color:var(--mute)}
+.rankc em{margin-left:auto;font:15px "Russo One";font-style:normal;color:#cfc2ff}
+.rankc canvas{width:30px;height:20px;border-radius:3px}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--mute)}
+.note{margin-top:8px;font-size:12px;color:#6f8593}
+</style>
+<section id="menu">
+  <div class="hero"><h1>Рубеж<i>.</i></h1><p data-i="sub">Захватывай карту, заключай союзы, строй заводы и флот.</p></div>
+  <div class="mbody">
+    <div class="wrap">
+      <div class="top"><input id="nm" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Имя"><button id="bTok" class="tok" aria-label="Жетоны"></button></div>
+      <button id="bRank" class="rankc"></button>
+      <div class="sec"><h2 data-i="lobbies">Лобби</h2><span data-i="lobNote">с ботами, обновляются сами</span></div>
+    </div>
+    <div id="lobs"></div>
+    <div class="dots" id="ldots"></div>
+    <div class="wrap">
+      <div class="btns">
+        <button id="bCreate" class="big dark"><span data-i="create">+ Своё лобби</span></button>
+        <button id="bScen" class="big lite"><span data-i="scen">Сценарии</span></button>
+        <button id="bQuests" class="big lite"><span data-i="quests">Задания</span><i class="dot" id="qDot" hidden></i></button>
+        <button id="bShop" class="big lite"><span data-i="shop">Магазин</span></button>
+        <button id="bProf" class="big lite"><span data-i="profile">Профиль</span></button>
+        <button id="bEdit" class="big lite"><span data-i="editor">Редактор карт</span></button>
+      </div>
+      <div class="mrow"><span id="st"></span></div>
+      <p class="note" data-i="note">Прототип v0.6. Лобби пока заполняются ботами: настоящий мультиплеер появится вместе с сервером.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.full{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:20;padding-bottom:calc(env(safe-area-inset-bottom) + 90px)}
+.fh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;background:rgba(14,26,34,.96);border-bottom:1px solid var(--line)}
+.fh h2{flex:1;margin:0;font:19px "Russo One";font-weight:400}
+.fh .back{width:44px;height:44px;border-radius:10px;background:rgba(255,255,255,.07);display:grid;place-items:center}
+.fb{max-width:560px;margin:0 auto;padding:12px 14px}
+.fb h3{margin:16px 0 8px;font:14px "Russo One";font-weight:400;color:#c9d6de;display:flex;justify-content:space-between}
+.fb h3 span{color:var(--gold)}
+.mapg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.mapg button{padding:5px;border-radius:11px;background:rgba(255,255,255,.05);border:1.5px solid transparent;display:flex;flex-direction:column;gap:5px;text-align:center;font-size:12px}
+.mapg button canvas.th{height:62px}
+.mapg button.on{border-color:var(--hit);background:rgba(255,106,77,.12)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg.s4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.seg button{height:48px;border-radius:11px;background:rgba(255,255,255,.07);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:0 2px;font-size:13px}
+.seg button span{font-size:10.5px;color:var(--mute)}
+.seg button.on{background:rgba(125,92,255,.28);border-color:var(--me)}
+#cBots{width:100%;accent-color:var(--hit);height:30px}
+.mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.mods button{min-height:56px;border-radius:11px;background:#f2ead8;color:#24272b;font:13px "Russo One";padding:6px 8px;line-height:1.2;border:2px solid transparent}
+.mods button.on{background:var(--hit);color:#1b0f0c;border-color:#fff}
+.warn{margin-top:8px;padding:8px 10px;border-radius:9px;background:rgba(245,197,66,.12);color:#f8dc8a;font-size:12.5px}
+.fbar{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);background:rgba(14,26,34,.97);border-top:1px solid var(--line);display:flex;gap:8px;z-index:21}
+.fbar .go{flex:1;height:52px;font-size:18px}
+</style>
+<section id="create" class="full" hidden>
+  <div class="fh"><button class="back" data-close aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 data-i="createT">Своё лобби</h2></div>
+  <div class="fb">
+    <h3 data-i="realMaps">Реальные карты</h3><div class="mapg" id="mgReal"></div>
+    <h3 data-i="genMaps">Сгенерированные</h3><div class="mapg" id="mgGen"></div>
+    <h3 id="myMapsH" data-i="myMaps" hidden>Мои карты</h3><div class="mapg" id="mgMine"></div>
+    <h3 data-i="sizeL">Размер карты</h3>
+    <div class="seg s4" id="cSize"><button data-v="compact"><b data-i="sz_compact">Мини</b></button><button data-v="normal" class="on"><b data-i="sz_normal">Обычная</b></button><button data-v="large"><b data-i="sz_large">Большая</b></button><button data-v="huge"><b data-i="sz_huge">Огромная</b></button></div>
+    <div class="warn" id="hugeWarn" hidden data-i="hugeWarn">Огромная карта: на слабых телефонах игра может подтормаживать.</div>
+    <h3><span data-i="botsL">Боты</span><span id="cBotsV">12</span></h3>
+    <input type="range" id="cBots" min="1" max="30" value="12" aria-label="Боты">
+    <h3 data-i="diffL">Сложность</h3>
+    <div class="seg" id="cDiff"><button data-v="easy"><b data-i="easy">Лёгкая</b></button><button data-v="normal" class="on"><b data-i="normal">Обычная</b></button><button data-v="hard"><b data-i="hard">Сложная</b></button></div>
+    <h3 data-i="teamsL">Режим</h3>
+    <div class="seg s4" id="cTeams"><button data-v="0" class="on"><b data-i="ffa">Все против всех</b></button><button data-v="2"><b>2 <span data-i="teamsW">команды</span></b></button><button data-v="3"><b>3 <span data-i="teamsW">команды</span></b></button><button data-v="4"><b>4 <span data-i="teamsW">команды</span></b></button></div>
+    <h3 data-i="rulesL">Правила</h3>
+    <div class="mods" id="cMods"></div>
+  </div>
+  <div class="fbar"><button class="ghost" data-close data-i="cancel">Отмена</button><button id="cStart" class="go" data-i="start">Начать игру</button></div>
+</section>
+
+<style>
+.bal{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border-radius:12px;background:rgba(245,197,66,.1);border:1px solid rgba(245,197,66,.35)}
+.bal b{font:24px "Russo One";font-weight:400;color:var(--gold);display:flex;align-items:center;gap:6px}
+.bal b svg{width:22px;height:22px}
+.bal .go{height:44px;font-size:14px;padding:0 14px}
+.shopg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.shopg button{border-radius:11px;background:rgba(255,255,255,.05);border:1.5px solid transparent;padding:6px;display:flex;flex-direction:column;gap:5px;align-items:stretch;font-size:12px;text-align:center}
+.shopg button.on{border-color:var(--ok)}
+.shopg canvas{display:block;width:100%;height:64px;border-radius:8px;image-rendering:pixelated}
+.shopg em{font:11px "Russo One";font-style:normal;color:var(--gold)}
+.shopg em.own{color:var(--ok)}
+.cols{display:flex;flex-wrap:wrap;gap:8px}
+.cols button{width:40px;height:40px;border-radius:10px;border:2px solid transparent}
+.cols button.on{border-color:#fff;box-shadow:0 0 0 2px var(--bg) inset}
+.up{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.up label{height:44px;padding:0 14px;border-radius:10px;background:rgba(255,255,255,.08);display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
+.up input{position:absolute;width:1px;height:1px;opacity:0}
+#adm{position:fixed;inset:0;z-index:50;background:rgba(5,9,12,.92);display:grid;place-items:center;padding:20px}
+#adm .card2{width:min(360px,100%);border-radius:16px;overflow:hidden;background:#f2ead8;color:#1b1f24;text-align:center}
+#adm .adt{padding:26px 18px;background:repeating-linear-gradient(45deg,#e6dcc6 0 12px,#efe6d2 12px 24px)}
+#adm .adt b{display:block;font:22px "Russo One";font-weight:400}
+#adm .adt span{font-size:13px;color:#5b5446}
+#adm .adb{padding:14px 18px}
+#adm .adbar{height:6px;border-radius:3px;background:#d9cfb8;overflow:hidden;margin-bottom:12px}
+#adm .adbar i{display:block;height:100%;width:0;background:var(--hit)}
+#adm .go{width:100%}
+</style>
+<section id="shop" class="full" hidden>
+  <div class="fh"><button class="back" data-close aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 data-i="shop">Магазин</h2></div>
+  <div class="fb">
+    <div class="bal"><div><span data-i="tokens" style="font-size:12px;color:var(--mute)">Жетоны</span><b id="sTok"></b></div><button id="bAd" class="go" data-i="watch">Смотреть рекламу +1</button></div>
+    <h3 data-i="themesL">Темы карты</h3><div class="shopg" id="gThemes"></div>
+    <h3 data-i="skinsL">Скины территории</h3><div class="shopg" id="gSkins"></div>
+    <div class="up" id="upRow" hidden>
+      <label><input type="file" id="upF" accept="image/*"><svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><span data-i="upload">Загрузить картинку</span></label>
+      <div class="seg" id="upMode" style="flex:1;grid-template-columns:repeat(2,minmax(0,1fr))"><button data-v="tile" class="on"><b data-i="tile">Плитка</b></button><button data-v="stretch"><b data-i="stretch">Растяжка</b></button></div>
+    </div>
+    <h3 data-i="colorL">Цвет страны</h3><div class="cols" id="gCols"></div>
+    <h3 data-i="starsL">За Telegram Stars</h3><div class="stars" id="gStars"></div>
+    <p class="note" data-i="shopNote">Реклама здесь демонстрационная: в Telegram на её месте будет настоящая (например, Adsgram), а покупки сохранятся в облаке Telegram.</p>
+  </div>
+</section>
+<style>
+.scl{display:flex;flex-direction:column;gap:8px}
+.sc{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;padding:8px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);text-align:left;align-items:center}
+.sc canvas.th{height:66px}
+.sc b{display:block;font:15px "Russo One";font-weight:400}
+.sc span{display:block;font-size:12px;color:var(--mute);line-height:1.35}
+.sc em{font-style:normal;font-size:11.5px;color:var(--gold)}
+.sc em.ok{color:var(--ok)}
+.ql{display:flex;flex-direction:column;gap:7px}
+.q{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.q b{font-size:14px;font-weight:500}
+.q .pb{grid-column:1;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.q .pb i{display:block;height:100%;background:var(--ok)}
+.q small{grid-column:1;font-size:11px;color:var(--mute)}
+.q button{grid-row:1/4;grid-column:2;height:40px;padding:0 12px;border-radius:9px;background:rgba(255,255,255,.08);font-size:13px}
+.q button.y{background:var(--gold);color:#2a2105;font-weight:700}
+.xp{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.xp b{font:22px "Russo One";font-weight:400;color:#cfc2ff}
+.xp .pb{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+.xp .pb i{display:block;height:100%;background:var(--me)}
+.xp span{font-size:12px;color:var(--mute)}
+.pass{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.pl{flex:0 0 84px;scroll-snap-align:start;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid var(--line);padding:7px 5px;text-align:center;display:flex;flex-direction:column;gap:4px;align-items:center}
+.pl small{font:11px "Russo One";color:var(--mute)}
+.pl b{font-size:12px;font-weight:500;line-height:1.2;min-height:29px}
+.pl button{width:100%;height:32px;border-radius:8px;background:rgba(255,255,255,.08);font-size:12px}
+.pl button.y{background:var(--gold);color:#2a2105;font-weight:700}
+.pl.got{border-color:rgba(63,211,148,.5)}
+.stg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stg div{background:rgba(255,255,255,.06);border-radius:10px;padding:8px 4px;text-align:center}
+.stg b{display:block;font:18px "Russo One";font-weight:400}
+.stg span{font-size:11px;color:var(--mute)}
+.ach{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ach div{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);opacity:.45}
+.ach div.on{opacity:1;background:rgba(245,197,66,.12)}
+.ach b{display:block;font-size:13px;font-weight:500}
+.ach span{font-size:11px;color:var(--mute);line-height:1.3}
+.flg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.flg button{border-radius:10px;background:rgba(255,255,255,.05);border:1.5px solid transparent;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px}
+.flg canvas{width:48px;height:32px;border-radius:3px}
+.flg button.on{border-color:var(--ok)}
+.flg em{font:10.5px "Russo One";font-style:normal;color:var(--gold)}
+.edt{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.edt button{height:40px;padding:0 11px;border-radius:9px;background:rgba(255,255,255,.08);font-size:13px;display:flex;align-items:center;gap:6px}
+.edt button.on{background:var(--hit);color:#1b0f0c}
+.edt i{display:inline-block;width:14px;height:14px;border-radius:3px}
+#edc{display:block;width:100%;image-rendering:pixelated;border-radius:10px;touch-action:none;background:#34608c}
+#edName{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);padding:0 12px;font-size:16px}
+.slots{display:flex;flex-direction:column;gap:6px}
+.slot{display:flex;align-items:center;gap:8px;padding:6px;border-radius:10px;background:rgba(255,255,255,.05)}
+.slot canvas{width:44px;height:56px;image-rendering:pixelated;border-radius:6px;background:#34608c}
+.slot span{flex:1;font-size:14px}
+.slot button{height:38px;padding:0 10px;border-radius:9px;background:rgba(255,255,255,.08);font-size:12.5px}
+.modal{position:fixed;inset:0;z-index:45;background:rgba(5,9,12,.85);display:grid;place-items:center;padding:16px}
+.mcard{width:min(380px,100%);max-height:92vh;overflow-y:auto;border-radius:16px;background:#13232e;border:1px solid var(--line);padding:16px;text-align:center}
+.mcard h2{margin:0 0 8px;font:24px "Russo One";font-weight:400}
+.mcard p{margin:0 0 12px;color:#c4d2db;font-size:14px}
+.mcard img{display:block;width:100%;border-radius:10px;margin-bottom:10px}
+.mcard .go,.mcard .ghost{width:100%;margin-bottom:8px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:12px}
+.days div{border-radius:8px;padding:6px 0;background:rgba(255,255,255,.06);font-size:11px;color:var(--mute)}
+.days div b{display:block;font:14px "Russo One";font-weight:400;color:var(--gold)}
+.days div.on{background:rgba(245,197,66,.2);outline:1px solid var(--gold)}
+.days div.got{opacity:.5}
+.stars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.stars button{border-radius:11px;background:rgba(255,255,255,.05);border:1px solid var(--line);padding:10px 6px;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.stars em{font:12px "Russo One";font-style:normal;color:#ffd54a}
+</style>
+<section id="scen" class="full" hidden>
+  <div class="fh"><button class="back" data-close aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 data-i="scen">Сценарии</h2></div>
+  <div class="fb"><div class="scl" id="scl"></div></div>
+</section>
+<section id="quests" class="full" hidden>
+  <div class="fh"><button class="back" data-close aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 data-i="quests">Задания</h2></div>
+  <div class="fb">
+    <h3><span data-i="dailyQ">Задания дня</span><span id="qReset"></span></h3><div class="ql" id="ql"></div>
+    <h3><span data-i="season">Сезон</span><span id="sLvl"></span></h3>
+    <div class="xp"><b id="xpL">1</b><div class="pb"><i id="xpB"></i></div><span id="xpT"></span></div>
+    <div class="pass" id="pass"></div>
+    <p class="note" data-i="passNote">Опыт дают все матчи: за землю, уничтоженные страны и победы. Премиум-сезон за Telegram Stars появится вместе с ботом.</p>
+  </div>
+</section>
+<section id="profile" class="full" hidden>
+  <div class="fh"><button class="back" data-close aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 data-i="profile">Профиль</h2></div>
+  <div class="fb">
+    <div class="rankc" id="pRank" style="margin:0"></div>
+    <h3 data-i="statsL">Статистика</h3><div class="stg" id="pStats"></div>
+    <h3 data-i="flagL">Флаг страны</h3><div class="flg" id="pFlags"></div>
+    <h3><span data-i="achL">Достижения</span><span id="achN"></span></h3><div class="ach" id="pAch"></div>
+    <p class="note" data-i="profNote">Рейтинг и достижения пока хранятся на этом устройстве. Таблица лидеров среди друзей заработает вместе с сервером.</p>
+  </div>
+</section>
+<section id="editor" class="full" hidden>
+  <div class="fh"><button class="back" data-close aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 data-i="editor">Редактор карт</h2></div>
+  <div class="fb">
+    <input id="edName" maxlength="24" autocomplete="off" aria-label="Название карты">
+    <div class="edt" id="edTools"></div>
+    <canvas id="edc"></canvas>
+    <div class="edt" id="edAct"></div>
+    <h3 data-i="slotsL">Сохранённые карты</h3><div class="slots" id="edSlots"></div>
+  </div>
+</section>
+<div id="share" class="modal" hidden><div class="mcard"><img id="shImg" alt=""><a id="shTg" class="go" target="_blank" rel="noopener" data-i="shareTg">Отправить в Telegram</a><button id="shCopy" class="ghost" data-i="copyTxt">Скопировать текст</button><button class="ghost" data-close data-i="close">Закрыть</button></div></div>
+<div id="daily" class="modal" hidden><div class="mcard"><h2 data-i="dailyT">Награда за вход</h2><p id="dTxt"></p><div class="days" id="dDays"></div><button id="dTake" class="go" data-i="take">Забрать</button></div></div>
+<div id="adm" hidden><div class="card2"><div class="adt"><b data-i="adT">Реклама</b><span data-i="adS">Здесь будет рекламный ролик</span></div><div class="adb"><div class="adbar"><i id="adP"></i></div><button id="adX" class="go" disabled></button></div></div></div>
+
+<style>
+#end{position:fixed;inset:0;display:grid;place-items:center;background:rgba(8,14,19,.6);padding:20px}
+.card{width:min(360px,100%);padding:22px 20px 18px;text-align:center}
+.card h2{font:38px/1.05 "Russo One";font-weight:400;margin:0 0 14px}
+.card h2.w{color:var(--ok)}
+.card h2.l{color:var(--hit)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stats div{background:rgba(255,255,255,.06);border-radius:10px;padding:8px 4px}
+.stats b{display:block;font:20px "Russo One";font-weight:400}
+.stats span{font-size:11px;color:var(--mute)}
+#eRw{margin:0 0 12px;color:var(--gold);font-size:14px}
+#eMeta{display:flex;flex-direction:column;gap:4px;margin:0 0 12px;font-size:13px;color:#d4e0e7;text-align:left}
+#eMeta div{display:flex;justify-content:space-between;gap:8px;padding:5px 9px;border-radius:8px;background:rgba(255,255,255,.05)}
+#eMeta b{color:var(--gold);font-weight:500}
+.card .go,.card .ghost{width:100%;margin-bottom:8px}
+</style>
+<section id="end" hidden>
+  <div class="card box">
+    <h2 id="eT"></h2>
+    <div class="stats">
+      <div><b id="eTm" class="n"></b><span data-i="time">Время</span></div>
+      <div><b id="ePk" class="n"></b><span data-i="peak">Макс. земли</span></div>
+      <div><b id="eK" class="n"></b><span data-i="kills">Уничтожено</span></div>
+    </div>
+    <p id="eRw" hidden></p>
+    <div id="eMeta"></div>
+    <button id="bAgain" class="go" data-i="again">Ещё раз</button>
+    <button id="bShare" class="ghost" data-i="shareB">Поделиться результатом</button>
+    <button id="bCont" class="ghost"></button>
+    <button id="bMenu" class="ghost" data-i="menu">В меню</button>
+  </div>
+</section>
+
+<!--ENGINE-->
+<!--UI-->
+</body>
+</html>

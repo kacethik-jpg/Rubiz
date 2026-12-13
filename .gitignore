@@ -1,0 +1,5 @@
+node_modules/
+dist/
+tools/maps/maps.json
+tools/maps/names.txt
+.DS_Store
