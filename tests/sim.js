@@ -34,5 +34,21 @@ run('real borders', { seed: 10, type: 'europe', size: 'normal', cfg: { realStart
 });
 run('world huge', { seed: 11, type: 'world', size: 'huge' }, 30, 1000);
 run('rules', { seed: 12, type: 'continent', size: 'normal', cfg: { goldMul: 3, startGold: 5000, instant: true, infTroops: true, noAlly: true } }, 12, 2000);
+// public-lobby mix: nations + person-like players (spawned one by one) + many tribes
+function mix(nations, players, tribes) {
+  return g => {
+    for (let k = 0; k < players; k++) g.addPlayer('Nick' + k, [0, 0, 0], false, 'normal', 'player', k / players);
+    for (let k = 0; k < tribes; k++) g.addPlayer('Tribe ' + k, [0, 0, 0], false, 'normal', 'tribe');
+    g.spawnBots(); g.randomHumanSpawn();
+    const h = g.players[g.human];
+    for (const p of g.players) if (p && p.kind === 'player') g.spawnOne(p.id, p.id % 3 ? -1 : h.capCell);
+    const kinds = {};
+    for (const p of g.players) if (p && p.spawned) kinds[p.kind] = (kinds[p.kind] || 0) + 1;
+    if (g.players.length > E.MAXP || !kinds.player || !kinds.tribe) { console.log('FAIL mix spawn', kinds); failed++; }
+  };
+}
+run('lobby mix', { seed: 13, type: 'continent', size: 'large', diff: 'normal' }, 10, 3000, mix(10, 14, 40));
+run('lobby huge', { seed: 14, type: 'world', size: 'huge', diff: 'normal' }, 14, 1500, mix(14, 20, 100));
+run('teams+tribes', { seed: 15, type: 'trio', size: 'normal', cfg: { teams: 2 } }, 6, 1500, g => { for (let k = 0; k < 6; k++) g.addPlayer('Nick' + k, [0, 0, 0], false, 'normal', 'player', 0.5); for (let k = 0; k < 20; k++) g.addPlayer('T' + k, [0, 0, 0], false, 'normal', 'tribe'); g.assignTeams(2); g.spawnBots(); g.randomHumanSpawn(); for (const p of g.players) if (p && p.kind === 'player') g.spawnOne(p.id, -1); });
 if (failed) { console.log(failed + ' failed'); process.exit(1); }
 console.log('all passed');

@@ -26,6 +26,7 @@ const ALLY_T = 3000, TRAITOR_T = 1200;
 const AI = {
   easy:   { ult: 0, vassal: 0, bomb: 0, expandAt: 0.42, expandPct: 0.28, warAt: 0.78, warPct: 0.25, courage: 0.55, humanBias: 1.5, maxAtk: 1, tMin: 18, tMax: 34, siloCells: 1e9, nuke: 0, boat: 0.04, nukeCd: 1e9, ws: 0, betray: 0, friendly: 0.25 },
   normal: { ult: 0.15, vassal: 0.15, bomb: 0.1, expandAt: 0.32, expandPct: 0.40, warAt: 0.62, warPct: 0.35, courage: 0.9,  humanBias: 1.0, maxAtk: 2, tMin: 10, tMax: 22, siloCells: 3500, nuke: 0.3, boat: 0.08, nukeCd: 500, ws: 2, betray: 0.15, friendly: 0.1 },
+  tribe:  { ult: 0, vassal: 0, bomb: 0, expandAt: 0.5, expandPct: 0.2, warAt: 0.9, warPct: 0.2, courage: 0.35, humanBias: 1.4, maxAtk: 1, tMin: 25, tMax: 45, siloCells: 1e9, nuke: 0, boat: 0.02, nukeCd: 1e9, ws: 0, betray: 0, friendly: 0.2 },
   hard:   { ult: 0.4, vassal: 0.3, bomb: 0.25, expandAt: 0.26, expandPct: 0.50, warAt: 0.52, warPct: 0.45, courage: 1.3,  humanBias: 0.7, maxAtk: 3, tMin: 6,  tMax: 14, siloCells: 2000, nuke: 0.5, boat: 0.12, nukeCd: 380, ws: 3, betray: 0.35, friendly: 0 }
 };
 
@@ -66,14 +67,22 @@ class Game {
     }
   }
 
-  addPlayer(name, color, human, diff) {
+  // kind: 'nation' (regular bot), 'tribe' (small weak bot) or 'player' (bot that plays like a person; skill 0..1)
+  addPlayer(name, color, human, diff, kind, skill) {
     const id = this.players.length;
-    const base = AI[diff || 'normal'];
-    const j = () => 0.85 + this.rand() * 0.3;
-    const ai = human ? null : Object.assign({}, base, {
-      expandAt: base.expandAt * j(), expandPct: base.expandPct * j(), warAt: base.warAt * j(), warPct: base.warPct * j(), courage: base.courage * j()
-    });
+    kind = human ? 'human' : (kind || 'nation');
+    if (skill === undefined) skill = this.rand();
+    let ai = null;
+    if (kind === 'player') ai = this.playerAI(skill);
+    else if (!human) {
+      const base = AI[kind === 'tribe' ? 'tribe' : (diff || 'normal')];
+      const j = () => 0.85 + this.rand() * 0.3;
+      ai = Object.assign({}, base, {
+        expandAt: base.expandAt * j(), expandPct: base.expandPct * j(), warAt: base.warAt * j(), warPct: base.warPct * j(), courage: base.courage * j()
+      });
+    }
     this.players.push({
+      kind, skill, afkUntil: 0, quit: false, sayCd: 0, saidHi: false, hiAt: 40 + Math.floor(this.rand() * 260), peakCells: 0,
       id, name, color, human: !!human, ai, alive: true, troops: 0, gold: 0, cells: 0, nb: 0, bc: Z9(), rc: Z9(), incB: 0, capB: 0,
       team: 0, vassalOf: 0, ultReady: ULT_FIRST, blitzUntil: 0, shieldUntil: 0, sabUntil: 0, bombs: 0, resN: 0, vasCd: 0, ults: 0, ci: -1, tookFrom: 0, capCell: -1,
       x0: this.W, y0: this.H, x1: 0, y1: 0, lx: 0, ly: 0, cd: 5 + Math.floor(this.rand() * 20),
@@ -81,6 +90,25 @@ class Game {
     });
     if (human) this.human = id;
     return id;
+  }
+
+  // a person-like bot: newcomers are slow, reckless and sometimes idle; strong ones play tight
+  playerAI(s) {
+    const L = (a, b) => a + (b - a) * s, R = () => this.rand(), q = arr => arr[Math.floor(R() * arr.length)];
+    return {
+      ult: L(0.08, 0.4), vassal: L(0.05, 0.3), bomb: L(0.04, 0.25),
+      expandAt: L(0.45, 0.25), expandPct: s < 0.35 ? q([0.5, 0.75, 1]) : q([0.25, 0.5, 0.5]),
+      warAt: L(0.8, 0.5), warPct: s < 0.35 ? q([0.5, 1]) : q([0.25, 0.5]), courage: L(0.6, 1.4),
+      humanBias: 0.75 + R() * 0.5, maxAtk: 1 + Math.round(s * 2), tMin: Math.round(L(22, 7)), tMax: Math.round(L(45, 16)),
+      siloCells: L(5000, 2000), nuke: L(0.1, 0.5), boat: L(0.05, 0.12), nukeCd: L(900, 380), ws: Math.round(L(0, 3)),
+      betray: R() * 0.4, friendly: L(0.3, 0.08) + R() * 0.1, afk: L(0.012, 0.002)
+    };
+  }
+  // chat line from a person-like bot (the interface turns the kind into a phrase)
+  say(p, kind) {
+    if (!p || p.kind !== 'player' || !this.human || (!p.alive && kind !== 'gg') || this.tick < p.sayCd) return;
+    p.sayCd = this.tick + 200;
+    this.events.push({ t: 'say', id: p.id, kind });
   }
 
   markD(i) { if (!this.dflag[i]) { this.dflag[i] = 1; this.dirty.push(i); } }
@@ -125,24 +153,50 @@ class Game {
     let bi = 0;
     for (let id = 1; id < this.players.length; id++) {
       const p = this.players[id];
-      if (p.human) continue;
-      const sp = pts && pts[bi++];
+      if (p.human || p.kind === 'player' || p.spawned) continue;     // person-like bots arrive later, one by one
+      const sp = p.kind === 'nation' && pts && pts[bi++];
       if (sp) {
         const c = this.nearest(sp[1] * this.W + sp[0], 10, j => this.owner[j] === 0);
         if (c >= 0 && this.claim(c, id, 3) >= 6) { spots.push([c % this.W, (c / this.W) | 0]); continue; }
         this.unclaim(id);
       }
-      let minD = Math.max(18, Math.sqrt(this.land / this.players.length) * 0.7), placed = false;
+      const r = p.kind === 'tribe' ? 2 : 3;
+      let minD = Math.max(12, Math.sqrt(this.land / this.players.length) * 0.7), placed = false;
       for (let tries = 0; tries < 3000 && !placed; tries++) {
         if (tries % 300 === 299) minD *= 0.8;
         const c = Math.floor(this.rand() * this.N);
         if (this.owner[c] !== 0) continue;
         const x = c % this.W, y = (c / this.W) | 0;
         if (spots.some(s => (s[0] - x) ** 2 + (s[1] - y) ** 2 < minD * minD)) continue;
-        if (this.claim(c, id, 3) >= 12) { spots.push([x, y]); placed = true; }
+        if (this.claim(c, id, r) >= (r === 2 ? 5 : 12)) { spots.push([x, y]); placed = true; }
         else this.unclaim(id);
       }
     }
+  }
+
+  // place one bot now; with near >= 0 it lands 20-45 cells away from that cell (players like to start next to someone)
+  spawnOne(id, near) {
+    const p = this.players[id];
+    if (!p || p.spawned || p.human) return false;
+    const W = this.W, r = p.kind === 'tribe' ? 2 : 3;
+    const others = this.players.filter(o => o && o.spawned && o !== p).map(o => [o.lx, o.ly]);
+    let minD = Math.max(12, Math.sqrt(this.land / this.players.length) * 0.6);
+    for (let t = 0; t < 2500; t++) {
+      if (t % 250 === 249) minD *= 0.8;
+      let c;
+      if (near >= 0 && t < 800) {
+        const a = this.rand() * Math.PI * 2, d = 20 + this.rand() * 25;
+        const x = Math.round(near % W + Math.cos(a) * d), y = Math.round(((near / W) | 0) + Math.sin(a) * d);
+        if (x < 2 || y < 2 || x >= W - 2 || y >= this.H - 2) continue;
+        c = y * W + x;
+      } else c = Math.floor(this.rand() * this.N);
+      if (this.owner[c] !== 0) continue;
+      const x = c % W, y = (c / W) | 0;
+      if (others.some(s => (s[0] - x) ** 2 + (s[1] - y) ** 2 < minD * minD)) continue;
+      if (this.claim(c, id, r) >= (r === 2 ? 5 : 10)) return true;
+      this.unclaim(id);
+    }
+    return false;
   }
 
   unclaim(id) {
@@ -171,7 +225,7 @@ class Game {
     if (!ci || !sp) return false;
     const byIdx = new Int16Array(256);
     let k = 0;
-    for (let id = 1; id < P.length; id++) { const p = P[id]; if (p.human) continue; if (k < sp.length) { p.ci = k; byIdx[k] = id; } k++; }
+    for (let id = 1; id < P.length; id++) { const p = P[id]; if (p.human || p.kind === 'tribe') continue; if (k < sp.length) { p.ci = k; byIdx[k] = id; } k++; }
     for (let i = 0; i < this.N; i++) {
       const v = ci[i];
       if (v === 255 || o[i] !== 0) continue;
@@ -180,7 +234,7 @@ class Game {
       o[i] = id; P[id].cells++; this.grow(P[id], i); this.touch(i);
     }
     for (let id = 1; id < P.length; id++) {
-      const p = P[id]; if (p.human || p.ci < 0 || !p.cells) continue;
+      const p = P[id]; if (p.human || p.kind === 'tribe' || p.ci < 0 || !p.cells) continue;
       p.spawned = true;
       const s = sp[p.ci], c = this.nearest(s[1] * W + s[0], 15, j => o[j] === id);
       p.capCell = c; if (c >= 0) { p.lx = c % W; p.ly = (c / W) | 0; }
@@ -216,7 +270,7 @@ class Game {
   assignTeams(n) {
     const P = this.players;
     let k = 0;
-    for (let id = 1; id < P.length; id++) P[id].team = (k++ % n) + 1;
+    for (let id = 1; id < P.length; id++) if (P[id].kind !== 'tribe') P[id].team = (k++ % n) + 1;   // tribes fight everyone
   }
 
   randomHumanSpawn() {
@@ -233,6 +287,7 @@ class Game {
       const p = this.players[i];
       p.troops = 1500; p.gold = this.cfg.startGold; p.ultReady = ULT_FIRST;
       if (!p.spawned) { p.alive = false; p.cells = 0; continue; }
+      if (p.kind === 'tribe') { p.troops = 400; continue; }          // tribes: few troops, no capital
       let c = p.capCell;
       if (c < 0 || this.owner[c] !== p.id) c = this.nearest(p.ly * this.W + p.lx, 20, j => this.owner[j] === p.id);
       if (c >= 0) {
@@ -243,7 +298,7 @@ class Game {
     }
     this.started = true;
     this.scan();
-    if (this.cfg.realStart) for (let i = 1; i < this.players.length; i++) { const p = this.players[i]; if (p.alive) p.troops = Math.max(1500, this.maxTroops(p) * 0.3); }
+    if (this.cfg.realStart) for (let i = 1; i < this.players.length; i++) { const p = this.players[i]; if (p.alive && p.kind !== 'tribe') p.troops = Math.max(1500, this.maxTroops(p) * 0.3); }
   }
 
   // ---------- economy ----------
@@ -329,7 +384,7 @@ class Game {
   }
 
   // ---------- alliances ----------
-  akey(a, b) { return a < b ? a * 64 + b : b * 64 + a; }
+  akey(a, b) { return a < b ? a * 256 + b : b * 256 + a; }
   isAlly(a, b) {
     if (a === b || a <= 0 || b <= 0) return false;
     const A = this.players[a], Bp = this.players[b];
@@ -376,6 +431,7 @@ class Game {
     this.pending = this.pending.filter(r => !((r.from === a && r.to === b) || (r.from === b && r.to === a)));
     for (const x of this.attacks) if (!x.done && ((x.att === a && x.tgt === b) || (x.att === b && x.tgt === a))) this.endAttack(x, true);
     this.events.push({ t: 'ally', a, b });
+    if (a === this.human) this.say(this.players[b], 'allyOk'); else if (b === this.human) this.say(this.players[a], 'allyOk');
   }
 
   // 'ok' | 'sent' | 'no' | 'pending' | 'already' | 'none' | 'traitor'
@@ -388,6 +444,7 @@ class Game {
       if (this.pending.some(r => r.to === to)) return 'pending';
       this.pending.push({ from, to, exp: this.tick + 200 });
       this.events.push({ t: 'allyReq', from });
+      if (this.rand() < 0.5) this.say(F, 'allyAsk');
       return 'sent';
     }
     if (F.traitorUntil > this.tick) return 'traitor';
@@ -400,6 +457,7 @@ class Game {
     if (!r) return false;
     this.pending = this.pending.filter(x => x !== r);
     if (accept && this.players[from].alive && this.players[this.human].alive) this.makeAlly(from, this.human);
+    else if (!accept && this.rand() < 0.5) this.say(this.players[from], 'declined');
     return true;
   }
 
@@ -408,6 +466,7 @@ class Game {
     this.ally.delete(this.akey(by, other));
     this.players[by].traitorUntil = this.tick + TRAITOR_T;
     this.events.push({ t: 'betray', by, other });
+    if (other === this.human) this.say(this.players[by], 'betray');
     return true;
   }
 
@@ -462,7 +521,8 @@ class Game {
     }
     a.troops = troops;
     this.attacks.push(a);
-    if (tgt > 0 && tgt === this.human) this.events.push({ t: 'inc', from: att });
+    if (tgt > 0 && tgt === this.human) { this.events.push({ t: 'inc', from: att }); if (this.rand() < 0.25) this.say(A, 'taunt'); }
+    if (tgt > 0 && att === this.human && this.rand() < 0.5) this.say(this.players[tgt], 'attacked');
     return 'ok';
   }
 
@@ -589,10 +649,11 @@ class Game {
     this.wships = this.wships.filter(w => w.owner !== D.id);
     this.ships = this.ships.filter(s => s.owner !== D.id);
     this.trains = this.trains.filter(t => t.owner !== D.id);
-    for (const k of [...this.ally.keys()]) if (Math.floor(k / 64) === D.id || k % 64 === D.id) this.ally.delete(k);
+    for (const k of [...this.ally.keys()]) if (Math.floor(k / 256) === D.id || k % 256 === D.id) this.ally.delete(k);
     this.pending = this.pending.filter(r => r.from !== D.id);
     if (by && by !== D) by.kills++;
     this.events.push({ t: 'elim', id: D.id, by: by ? by.id : 0 });
+    if (this.rand() < 0.6) this.say(D, 'gg');
   }
 
   // ---------- water paths ----------
@@ -1062,7 +1123,7 @@ class Game {
     // alliance expiry: bots renew if they still like each other
     for (const [k, e] of [...this.ally]) {
       if (e > this.tick) continue;
-      const a = Math.floor(k / 64), b = k % 64, A = P[a], Bp = P[b];
+      const a = Math.floor(k / 256), b = k % 256, A = P[a], Bp = P[b];
       this.ally.delete(k);
       if (!A.alive || !Bp.alive) continue;
       let renew = false;
@@ -1139,6 +1200,7 @@ class Game {
   landNeighbors(p) { let n = 0; for (let q = 1; q < this.players.length; q++) if (q !== p.id && this.players[q].alive && this.border[p.id * MAXP + q] && !this.isAlly(p.id, q)) n++; return n; }
 
   botEconomy(p) {
+    if (p.kind === 'tribe') return;
     const ai = p.ai, bc = p.bc, free = i => !this.buildingNear(i, 6);
     const isolated = p.nb === 0 && this.landNeighbors(p) === 0;
     if (!bc[PORT] && (p.cells > 500 || isolated) && p.gold >= this.cost(p, PORT)) {
@@ -1220,7 +1282,7 @@ class Game {
   }
 
   botDiplomacy(p) {
-    if (this.tick < p.allyCd) return;
+    if (p.kind === 'tribe' || p.quit || this.tick < p.allyCd) return;
     p.allyCd = this.tick + 500 + Math.floor(this.rand() * 700);
     // a vassal sends troops to its lord when the lord is under pressure
     if (p.vassalOf) {
@@ -1250,7 +1312,7 @@ class Game {
       const o = this.players[q];
       if (q === p.id || !o.alive || this.isAlly(p.id, q) || o.traitorUntil > this.tick || this.atWar(p.id, q)) continue;
       if (o.cells / this.land > 0.35) continue;
-      let s = o.troops / (p.troops + 1) + (this.border[p.id * MAXP + q] ? 0.5 : 0) + this.rand() * 0.4;
+      let s = o.troops / (p.troops + 1) + (this.border[p.id * MAXP + q] ? 0.5 : 0) + this.rand() * 0.4 + (o.human && p.kind === 'player' ? 0.6 : 0);
       if (s > bs) { bs = s; best = q; }
     }
     if (best) this.requestAlly(p.id, best);
@@ -1271,6 +1333,15 @@ class Game {
     if (--p.cd > 0) return;
     const ai = p.ai;
     p.cd = ai.tMin + Math.floor(this.rand() * (ai.tMax - ai.tMin));
+    if (p.kind === 'player') {
+      if (p.quit || p.afkUntil > this.tick) return;
+      if (this.rand() < ai.afk) { p.afkUntil = this.tick + 150 + Math.floor(this.rand() * 450); return; }
+      p.peakCells = Math.max(p.peakCells, p.cells);
+      if (p.skill < 0.4 && p.peakCells > 400 && p.cells < p.peakCells * 0.35 && this.rand() < 0.05) {
+        p.quit = true; this.say(p, 'quit'); this.events.push({ t: 'quit', id: p.id }); return;
+      }
+      if (!p.saidHi && this.tick > p.hiAt) { p.saidHi = true; if (this.rand() < 0.45) this.say(p, 'hi'); }
+    }
     this.botEconomy(p);
     this.botDiplomacy(p);
     const max = this.maxTroops(p), r = p.troops / max;

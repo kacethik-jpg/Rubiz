@@ -3,7 +3,7 @@
 'use strict';
 
 const TPS = 10;
-const MAXP = 32;
+const MAXP = 160;
 const WATER = 0, SAND = 1, PLAIN = 2, FOREST = 3, HILL = 4, MOUNT = 5;
 const COST = [99, 1.0, 1.0, 1.35, 1.75, 2.6];
 

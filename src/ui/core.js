@@ -159,14 +159,48 @@ const STR = {
     needImg: 'Upload a picture for the skin', imgOk: 'Picture uploaded', imgBad: 'Could not read that picture',
     names: ['Northern Horde','Dune Republic','Wind Clans','Salt Empire','Lake Union','Stone Kingdom','Desert Khaganate','Hill League','Iron Pact','Copper March','Steppe Brotherhood','Crimson Order','Amber Union','Forest Confederacy','Granite Dominion','Sand Sultanate','Mist Protectorate','River Principality','Free Cities','Order of the Lighthouse','Blue Harbour','Ice March','Gold Coast','Moon Realm','Bear Land','Sun March','Kingdom of Winds','Ash League','Silver Union','Wild Tribes'],
     ui: { top: 'Leaderboard', atk: 'Attack', pick: 'Choose your starting point', pickSub: 'Tap on free land', go: 'Fight', pause: 'Paused', cancel: 'Cancel', loading: 'Generating map…',
-      accept: 'Accept', decline: 'No', buildT: 'Build', dipT: 'Diplomacy', atom: 'Atomic', hbomb: 'Hydrogen', lobbies: 'Lobbies', lobNote: 'with bots, refresh on their own',
+      accept: 'Accept', decline: 'No', buildT: 'Build', dipT: 'Diplomacy', atom: 'Atomic', hbomb: 'Hydrogen', lobbies: 'Lobbies', lobNote: 'refresh automatically',
       create: '+ Own lobby', shop: 'Shop', createT: 'Own lobby', realMaps: 'Real maps', genMaps: 'Generated', sizeL: 'Map size', sz_compact: 'Mini', sz_normal: 'Normal', sz_large: 'Large', sz_huge: 'Huge',
       hugeWarn: 'Huge map: the game may stutter on older phones.', botsL: 'Bots', diffL: 'Difficulty', rulesL: 'Rules', start: 'Start game', tokens: 'Tokens', watch: 'Watch an ad +1',
       themesL: 'Map themes', skinsL: 'Territory skins', upload: 'Upload picture', tile: 'Tile', stretch: 'Stretch', colorL: 'Country colour',
       shopNote: 'Ads here are a demo: in Telegram a real ad (e.g. Adsgram) goes here, and purchases sync to Telegram cloud storage.', adT: 'Advert', adS: 'A video ad will play here',
       sub: 'Take the map, make alliances, build factories and a navy.', easy: 'Easy', normal: 'Normal', hard: 'Hard',
-      mirv: 'Cluster', note: 'Prototype v0.6. Lobbies are filled with bots for now: real multiplayer comes with a server.', time: 'Time', peak: 'Peak land', kills: 'Destroyed', again: 'Play again', menu: 'Menu' } }
+      mirv: 'Cluster', note: 'Prototype v0.7.', time: 'Time', peak: 'Peak land', kills: 'Destroyed', again: 'Play again', menu: 'Menu' } }
 };
+Object.assign(STR.ru, {
+  roomT: 'Лобби', playersL: 'Игроки', nationsW: 'наций', tribesW: 'племён', waitP: 'Ожидание игроков…', fullP: 'Лобби заполнено', startsIn: 'Старт через',
+  leave: 'Выйти', youW: 'вы', aiW: 'ИИ на карте', tribesL: 'Племена', nationsL: 'Нации (ИИ)', quitT: 'вышел из игры',
+  tribeA: ['Племя', 'Клан', 'Орда', 'Род', 'Стая', 'Союз', 'Братство', 'Вождество'],
+  tribeB: ['Волка', 'Ворона', 'Медведя', 'Рыси', 'Сокола', 'Змея', 'Тура', 'Лиса', 'Барса', 'Кабана', 'Орла', 'Оленя', 'Бобра', 'Филина', 'Ястреба', 'Лося'],
+  chat: {
+    hi: ['всем привет', 'ку', 'прив', 'го', 'удачи всем', 'gl hf', 'всем ку', 'хай'],
+    attacked: ['эй, за что', 'ну ты чего', 'ок, держись', 'серьёзно?', 'ну всё', 'хаха ну давай', 'мир?', 'зачем'],
+    taunt: ['сорян', 'извини, земля нужна', 'ничего личного', 'я иду', 'держись)'],
+    allyOk: ['ок, союз', 'давай вместе', 'договорились', 'го против топа', '👍'],
+    allyAsk: ['давай союз?', 'союз?', 'мир?', 'го союз против топа'],
+    declined: ['ну и ладно', 'пожалеешь', 'ок', 'жаль'],
+    betray: ['сорри)', 'так надо', 'ничего личного', 'бизнес'],
+    gg: ['gg', 'гг', 'gg wp', 'ну всё', 'лол', 'ахах ну ладно', 'эх'],
+    quit: ['я всё, пока', 'мама зовёт', 'гг, ливаю', 'лаги, выхожу', 'скучно, пока']
+  }
+});
+Object.assign(STR.en, {
+  roomT: 'Lobby', playersL: 'Players', nationsW: 'nations', tribesW: 'tribes', waitP: 'Waiting for players…', fullP: 'Lobby is full', startsIn: 'Starts in',
+  leave: 'Leave', youW: 'you', aiW: 'AI on the map', tribesL: 'Tribes', nationsL: 'Nations (AI)', quitT: 'left the game',
+  tribeA: ['Tribe of the', 'Clan of the', 'Horde of the', 'House of the', 'Pack of the'],
+  tribeB: ['Wolf', 'Raven', 'Bear', 'Lynx', 'Falcon', 'Snake', 'Bison', 'Fox', 'Leopard', 'Boar', 'Eagle', 'Stag', 'Beaver', 'Owl', 'Hawk', 'Elk'],
+  chat: {
+    hi: ['hi all', 'hey', 'yo', 'gl hf', 'good luck', 'hello', 'sup'],
+    attacked: ['hey, why me', 'really?', 'ok, it\'s on', 'bruh', 'peace?', 'come on', 'wow ok'],
+    taunt: ['sorry', 'need the land', 'nothing personal', 'here I come', 'hold on)'],
+    allyOk: ['ok, allies', 'let\'s team up', 'deal', 'go vs the top guy', '👍'],
+    allyAsk: ['alliance?', 'ally?', 'peace?', 'team vs the top?'],
+    declined: ['fine', 'you\'ll regret it', 'ok', 'shame'],
+    betray: ['sorry)', 'had to', 'nothing personal', 'business'],
+    gg: ['gg', 'gg wp', 'well that\'s it', 'lol', 'haha ok', 'ugh'],
+    quit: ['I\'m out, bye', 'gotta go', 'gg, leaving', 'lag, I\'m out', 'bored, bye']
+  }
+});
 (function fill(a, b) { for (const k in a) { if (!(k in b)) b[k] = a[k]; else if (a[k] && typeof a[k] === 'object' && !Array.isArray(a[k]) && typeof a[k] !== 'function') fill(a[k], b[k]); } })(STR.ru, STR.en);
 let S = STR.ru, LANG = 'ru';
 
@@ -588,7 +622,7 @@ function draw(now) {
     const p = P[k];
     if (!p.alive || !p.cells) continue;
     let fs = Math.sqrt(p.cells) * cam.s * 0.2;
-    if (phase === 'spawn' || p.human) fs = Math.max(fs, 11);
+    if ((phase === 'spawn' && p.kind !== 'tribe') || p.human) fs = Math.max(fs, 11);
     if (fs < 9) continue;
     fs = Math.min(fs, 30);
     const x = cam.x + (p.lx + 0.5) * cam.s, y = cam.y + (p.ly + 0.5) * cam.s;
@@ -614,6 +648,20 @@ function draw(now) {
       else { ctx.moveTo(cx, ny - r * 0.5); ctx.lineTo(cx, ny + r * 0.1); ctx.moveTo(cx, ny + r * 0.45); ctx.lineTo(cx, ny + r * 0.5); }
       ctx.stroke();
     }
+  }
+  // chat bubbles of person-like players
+  for (const id in bubbles) {
+    const bb = bubbles[id], p = P[id], age = now - bb.t;
+    if (age > 4500 || !p) { delete bubbles[id]; continue; }
+    const x = cam.x + (p.lx + 0.5) * cam.s, y = cam.y + (p.ly + 0.5) * cam.s - Math.max(18, Math.min(34, Math.sqrt(p.cells) * cam.s * 0.2)) - 10;
+    if (!vis(x, y, 120) || (+id !== me && !seen(p.ly * W + p.lx))) continue;
+    ctx.globalAlpha = age > 3800 ? (4500 - age) / 700 : 1;
+    ctx.font = '13px "Russo One",sans-serif';
+    const tw = ctx.measureText(bb.txt).width, bw = tw + 16, bh = 24, bx = x - bw / 2, by = y - bh;
+    ctx.fillStyle = 'rgba(250,248,240,.96)'; ctx.strokeStyle = 'rgba(10,18,24,.35)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 9); ctx.moveTo(x - 5, by + bh); ctx.lineTo(x, by + bh + 6); ctx.lineTo(x + 5, by + bh); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1d2329'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(bb.txt, x, by + bh / 2 + 1);
+    ctx.globalAlpha = 1;
   }
   // missiles
   for (const m of game.missiles) {
@@ -802,7 +850,7 @@ function doMode(c) {
 
 // ---------- game UI ----------
 const tst = $('toasts');
-let lastInc = {}, hints = {};
+let lastInc = {}, hints = {}, bubbles = {};
 function toast(msg, kind) {
   if (!msg) return;
   const last = tst.lastElementChild;
@@ -941,7 +989,7 @@ const btnCache = {};
 function setBtn(id, html) { if (btnCache[id] !== html) { btnCache[id] = html; const el = $(id); if (el) el.innerHTML = html; } }
 function renderDip(reorder) {
   const P = game.players;
-  if (reorder || !dipOrder.length) dipOrder = P.filter(p => p && !p.human).sort((a, b) => b.cells - a.cells).map(p => p.id);
+  if (reorder || !dipOrder.length) dipOrder = P.filter(p => p && !p.human && (p.kind !== 'tribe' || game.border[game.human * E.MAXP + p.id])).sort((a, b) => b.cells - a.cells).map(p => p.id);
   const list = dipOrder.filter(q => P[q].alive);
   const key = list.join(',');
   if (key !== dipKey) {
@@ -1196,8 +1244,10 @@ function handleEvents() {
         recolor = true;
         if (ev.id === me) break;
         if (ev.by === me) { toast(`${S.youKilled}: ${nm(ev.id)}`, 'good'); buzz('heavy'); msAdd('kills'); }
-        else if (P[me].alive) toast(`${nm(ev.id)} ${S.fell}`);
+        else if (P[me].alive && P[ev.id].kind !== 'tribe') toast(`${nm(ev.id)} ${S.fell}`);
         break;
+      case 'say': { const L = S.chat[ev.kind]; if (!L) break; const txt = L[Math.floor(Math.random() * L.length)]; bubbles[ev.id] = { txt, t: now }; toast(`${nm(ev.id)}: ${txt}`, 'chat'); break; }
+      case 'quit': if (P[me].alive) toast(`${nm(ev.id)} ${S.quitT}`); break;
       case 'end': showEnd(ev.r); break;
     }
   }

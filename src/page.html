@@ -62,6 +62,7 @@ canvas.th{display:block;width:100%;image-rendering:pixelated;border-radius:8px;b
 #toasts{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 70px);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;padding:0 12px;z-index:30}
 .tst{padding:8px 14px;border-radius:10px;font-size:14px;max-width:420px;text-align:center;animation:tin .25s ease-out}
 .tst.bad{border-color:rgba(255,106,77,.6);color:#ffd2c8}
+.tst.chat{border-color:rgba(255,255,255,.35);color:#fff;background:rgba(30,44,56,.92)}
 .tst.good{border-color:rgba(63,211,148,.6);color:#c9f5e1}
 @keyframes tin{from{opacity:0;transform:translateY(-6px)}}
 #fxbar{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 64px);display:flex;flex-wrap:wrap;gap:5px;pointer-events:none;z-index:5}
@@ -270,7 +271,7 @@ canvas.th{display:block;width:100%;image-rendering:pixelated;border-radius:8px;b
     <div class="wrap">
       <div class="top"><input id="nm" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Имя"><button id="bTok" class="tok" aria-label="Жетоны"></button></div>
       <button id="bRank" class="rankc"></button>
-      <div class="sec"><h2 data-i="lobbies">Лобби</h2><span data-i="lobNote">с ботами, обновляются сами</span></div>
+      <div class="sec"><h2 data-i="lobbies">Лобби</h2><span data-i="lobNote">обновляются сами</span></div>
     </div>
     <div id="lobs"></div>
     <div class="dots" id="ldots"></div>
@@ -284,7 +285,7 @@ canvas.th{display:block;width:100%;image-rendering:pixelated;border-radius:8px;b
         <button id="bEdit" class="big lite"><span data-i="editor">Редактор карт</span></button>
       </div>
       <div class="mrow"><span id="st"></span></div>
-      <p class="note" data-i="note">Прототип v0.6. Лобби пока заполняются ботами: настоящий мультиплеер появится вместе с сервером.</p>
+      <p class="note" data-i="note">Прототип v0.7.</p>
     </div>
   </div>
 </section>
@@ -306,7 +307,27 @@ canvas.th{display:block;width:100%;image-rendering:pixelated;border-radius:8px;b
 .seg button{height:48px;border-radius:11px;background:rgba(255,255,255,.07);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:0 2px;font-size:13px}
 .seg button span{font-size:10.5px;color:var(--mute)}
 .seg button.on{background:rgba(125,92,255,.28);border-color:var(--me)}
-#cBots{width:100%;accent-color:var(--hit);height:30px}
+#cBots,#cTribes{width:100%;accent-color:var(--hit);height:30px}
+.lc .lpl{display:flex;align-items:center;gap:7px;font-size:13px;color:#d7e2e8}
+.lc .lpl svg{width:18px;height:18px;flex:0 0 18px}
+.lc .lpl b{font:15px "Russo One";font-weight:400;color:#fff}
+.lc .lpl .bar{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.lc .lpl .bar i{display:block;height:100%;background:var(--ok);transition:width .4s}
+.rmh{display:flex;gap:12px;align-items:center}
+.rmh canvas.th{width:96px;height:96px;flex:0 0 96px;border-radius:10px;object-fit:cover}
+.rmh b{display:block;font:18px "Russo One";font-weight:400}
+.rmh span{font-size:12.5px;color:var(--mute)}
+.rmc{display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px}
+.rmc b{font:16px "Russo One";font-weight:400}
+.rmc em{font:20px "Russo One";font-style:normal;color:var(--gold)}
+.rml{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.rml div{display:flex;align-items:center;gap:7px;padding:8px 9px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--line);min-width:0;animation:tin .3s ease-out}
+.rml div.me{background:rgba(125,92,255,.22);border-color:var(--me)}
+.rml div.emp{opacity:.35;border-style:dashed;animation:none}
+.rml canvas{width:21px;height:14px;flex:0 0 21px;border-radius:2px}
+.rml span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.rml small{font-size:10.5px;color:var(--mute);white-space:nowrap}
+.rmb{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);font-size:13px;color:var(--mute)}
 .mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .mods button{min-height:56px;border-radius:11px;background:#f2ead8;color:#24272b;font:13px "Russo One";padding:6px 8px;line-height:1.2;border:2px solid transparent}
 .mods button.on{background:var(--hit);color:#1b0f0c;border-color:#fff}
@@ -314,6 +335,16 @@ canvas.th{display:block;width:100%;image-rendering:pixelated;border-radius:8px;b
 .fbar{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);background:rgba(14,26,34,.97);border-top:1px solid var(--line);display:flex;gap:8px;z-index:21}
 .fbar .go{flex:1;height:52px;font-size:18px}
 </style>
+<section id="room" class="full" hidden>
+  <div class="fh"><button class="back" id="rmBack" aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 data-i="roomT">Лобби</h2></div>
+  <div class="fb">
+    <div class="rmh"><canvas class="th" id="rmTh"></canvas><div><b id="rmMap"></b><span id="rmPre"></span><div class="tags" id="rmTags"></div></div></div>
+    <div class="rmc"><b id="rmCnt"></b><em id="rmTime"></em></div>
+    <div class="rml" id="rmList"></div>
+    <div class="rmb" id="rmAi"></div>
+  </div>
+  <div class="fbar"><button class="ghost" id="rmLeave" data-i="leave">Выйти</button><button id="rmGo" class="go" disabled></button></div>
+</section>
 <section id="create" class="full" hidden>
   <div class="fh"><button class="back" data-close aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 data-i="createT">Своё лобби</h2></div>
   <div class="fb">
@@ -323,8 +354,10 @@ canvas.th{display:block;width:100%;image-rendering:pixelated;border-radius:8px;b
     <h3 data-i="sizeL">Размер карты</h3>
     <div class="seg s4" id="cSize"><button data-v="compact"><b data-i="sz_compact">Мини</b></button><button data-v="normal" class="on"><b data-i="sz_normal">Обычная</b></button><button data-v="large"><b data-i="sz_large">Большая</b></button><button data-v="huge"><b data-i="sz_huge">Огромная</b></button></div>
     <div class="warn" id="hugeWarn" hidden data-i="hugeWarn">Огромная карта: на слабых телефонах игра может подтормаживать.</div>
-    <h3><span data-i="botsL">Боты</span><span id="cBotsV">12</span></h3>
-    <input type="range" id="cBots" min="1" max="30" value="12" aria-label="Боты">
+    <h3><span data-i="nationsL">Нации (ИИ)</span><span id="cBotsV">12</span></h3>
+    <input type="range" id="cBots" min="1" max="30" value="12" aria-label="Нации">
+    <h3><span data-i="tribesL">Племена</span><span id="cTribesV">15</span></h3>
+    <input type="range" id="cTribes" class="rng" min="0" max="100" step="5" value="15" aria-label="Племена">
     <h3 data-i="diffL">Сложность</h3>
     <div class="seg" id="cDiff"><button data-v="easy"><b data-i="easy">Лёгкая</b></button><button data-v="normal" class="on"><b data-i="normal">Обычная</b></button><button data-v="hard"><b data-i="hard">Сложная</b></button></div>
     <h3 data-i="teamsL">Режим</h3>

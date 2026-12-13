@@ -23,22 +23,81 @@ const PRESETS = [
   ['fogwar', { fog: true }], ['crowns', { crystal: true }], ['nations', { realStart: true }], ['nations', { realStart: true, gold: true }], ['teams', {}]
 ];
 const pick = a => a[Math.floor(Math.random() * a.length)];
+
+// ---------- person-like players ----------
+const NICK = {
+  a: ['Dark', 'Shadow', 'Iron', 'Red', 'Storm', 'Night', 'Ice', 'Fire', 'Lucky', 'Mad', 'Silent', 'Big', 'Lil', 'Toxic', 'Crazy', 'Ghost', 'King', 'Lord', 'Captain', 'Baron', 'Tsar', 'Mr', 'Super', 'Mega', 'Black', 'White', 'Gold', 'Steel', 'Wild', 'Sly'],
+  b: ['Wolf', 'Hunter', 'Fox', 'Bear', 'Rider', 'Knight', 'Slayer', 'Boy', 'Master', 'Hawk', 'Viper', 'Tiger', 'Raven', 'Ninja', 'Sniper', 'Eagle', 'Dragon', 'Shark', 'Panda', 'Cat', 'Gamer', 'Pro', 'Warrior', 'Fury', 'Blade', 'Rex', 'Lynx', 'Bison'],
+  n: ['Artem', 'Dima', 'Maks', 'Vlad', 'Sanya', 'Kirill', 'Nikita', 'Egor', 'Denis', 'Ilya', 'Lesha', 'Roma', 'Pasha', 'Tima', 'Danya', 'Misha', 'Sergey', 'Andrey', 'Alex', 'Ivan', 'Oleg', 'Gleb', 'Yarik', 'Stas', 'Kostya', 'Zhenya', 'Vova', 'Sasha', 'Liza', 'Katya', 'Nastya', 'Dasha', 'Tom', 'Max', 'Leo', 'Sam', 'Ben', 'Jack', 'Emma', 'Mia'],
+  ru: ['Ваня', 'Тёмыч', 'Макс', 'Димон', 'Серёга', 'Кузя', 'Лёха', 'Никитос', 'Батя', 'Дед', 'Гроза', 'Царь', 'Император', 'Шустрый', 'Тихий', 'Барон', 'Генерал', 'Капитан', 'Медведь', 'Волк', 'Лис', 'Ворон', 'Тайфун', 'Шторм', 'Бизон', 'Казак', 'Викинг', 'Самурай', 'Колян', 'Толик'],
+  tag: ['RUS', 'KZ', 'BY', 'UZ', 'GG', 'TOP', 'ACE', 'WOLF', '777', 'PRO', 'MSK', 'SPB', 'EKB', 'NSK', 'EU', 'ZZ', 'OG'],
+  num: ['7', '13', '77', '99', '228', '1337', '2009', '2010', '2011', '007', '01', '23', '42', '111', '300', '555', '1', '2', '3', '5', '12', '17']
+};
+function makeNick(taken) {
+  const r = Math.random;
+  for (let t = 0; t < 20; t++) {
+    const st = r();
+    let s;
+    if (st < 0.3) s = pick(NICK.a) + pick(NICK.b) + (r() < 0.35 ? pick(NICK.num) : '');
+    else if (st < 0.58) s = pick(NICK.n) + (r() < 0.5 ? '_' : '') + (r() < 0.7 ? pick(NICK.num) : pick(['pro', 'top', 'x', 'K', 'M', 'S', 'ok', 'gg']));
+    else if (st < 0.8) s = (LANG === 'ru' || r() < 0.25) ? pick(NICK.ru) + (r() < 0.4 ? pick(NICK.num) : '') : pick(NICK.n) + pick(NICK.num);
+    else s = pick(NICK.b).toLowerCase() + pick(NICK.num);
+    if (r() < 0.22) s = s.toLowerCase();
+    if (r() < 0.07) s = 'xX' + s + 'Xx';
+    if (r() < 0.16) s = `[${pick(NICK.tag)}] ` + s;
+    s = s.slice(0, 16);
+    if (!taken || !taken.has(s)) { if (taken) taken.add(s); return s; }
+  }
+  return 'Player' + Math.floor(r() * 9000 + 1000);
+}
+// skill 0..1, skewed towards newcomers; rating shown in the lobby follows skill
+function fakePlayer(taken) {
+  const skill = Math.min(1, Math.pow(Math.random(), 1.25));
+  return { name: makeNick(taken), skill, rt: Math.round(880 + Math.pow(skill, 1.6) * 1250 + (Math.random() - 0.5) * 160), flag: Math.floor(Math.random() * FLAGS.length) };
+}
+function fakeRoster(n) { const t = new Set(), out = []; for (let k = 0; k < n; k++) out.push(fakePlayer(t)); return out; }
+let tribeUsed = new Set();
+function tribeName() {
+  for (let t = 0; t < 12; t++) { const s = `${pick(S.tribeA)} ${pick(S.tribeB)}`; if (!tribeUsed.has(s)) { tribeUsed.add(s); return s; } }
+  return `${pick(S.tribeA)} ${pick(S.tribeB)}`;
+}
+const tribeColor = () => E.hslRgb(Math.random() * 360, 0.16 + Math.random() * 0.14, 0.5 + Math.random() * 0.12);
+
 function makeLobby(i) {
   const [pk, md0] = i === 0 ? PRESETS[0] : pick(PRESETS);
   const md = Object.assign({}, md0);
   const type = md.realStart || Math.random() < 0.65 ? pick(E.REAL_TYPES) : pick(E.GEN_TYPES);
   const teams = pk === 'teams' ? pick([2, 3, 4]) : 0;
   const size = pick(['normal', 'normal', 'large', 'large', 'huge', 'compact']);
-  const bots = { compact: 7, normal: 12, large: 18, huge: 26 }[size] + Math.floor(Math.random() * 4) - 1;
-  return { id: Math.random(), preset: pk, mods: Object.assign({}, md), teams, type, size, bots, diff: pick(['easy', 'normal', 'normal', 'hard']), seed: (Math.random() * 2 ** 31) >>> 0, ends: Date.now() + (40 + Math.random() * 200) * 1000 };
+  const j = () => Math.floor(Math.random() * 3) - 1;
+  const slots = { compact: 6, normal: 10, large: 14, huge: 20 }[size] + j() * 2;
+  let nations = { compact: 4, normal: 7, large: 10, huge: 14 }[size] + j();
+  let tribes = { compact: 8, normal: 20, large: 40, huge: 70 }[size] + j() * 5;
+  if (md.realStart) { nations += 8; tribes = Math.round(tribes / 3); }
+  const now = Date.now(), ends = now + (40 + Math.random() * 200) * 1000;
+  const roster = fakeRoster(Math.max(1, Math.round(slots * (0.15 + Math.random() * 0.45))));
+  return { id: Math.random(), preset: pk, mods: Object.assign({}, md), teams, type, size, slots, nations, tribes, roster, next: now + 1500 + Math.random() * 5000,
+    diff: pick(['easy', 'normal', 'normal', 'hard']), seed: (Math.random() * 2 ** 31) >>> 0, ends };
+}
+// players keep joining a public lobby (and now and then someone leaves)
+function lobbyLife(l, now, pace) {
+  if (now < l.next) return false;
+  const left = l.slots - l.roster.length, tl = Math.max(1000, l.ends - now - 2500);
+  if (left > 0 && Math.random() < 0.93) { const t = new Set(l.roster.map(r => r.name)); l.roster.push(fakePlayer(t)); }
+  else if (l.roster.length > 2 && !l.room) { const i = l.roster.findIndex(r => !r.me); if (i >= 0) l.roster.splice(i, 1); }
+  const rest = Math.max(1, l.slots - l.roster.length);
+  l.next = now + Math.min(pace || 7000, tl / rest) * (0.4 + Math.random() * 0.9);
+  if (l.roster.length >= l.slots) l.ends = Math.min(l.ends, now + 6000);
+  return true;
 }
 let lobbies = [];
 function lobbyTags(l) {
-  return `<i>${S.sizes[l.size]}</i><i>${l.bots} ${S.bots}</i><i>${S.diffs[l.diff]}</i>` + (l.teams ? `<i class="k">${l.teams} ${S.teamW2}</i>` : '') + Object.keys(l.mods).map(k => `<i class="k">${S.mods[k]}</i>`).join('');
+  return `<i>${S.sizes[l.size]}</i><i>${l.nations} ${S.nationsW}</i>` + (l.tribes ? `<i>${l.tribes} ${S.tribesW}</i>` : '') + `<i>${S.diffs[l.diff]}</i>` + (l.teams ? `<i class="k">${l.teams} ${S.teamW2}</i>` : '') + Object.keys(l.mods).map(k => `<i class="k">${S.mods[k]}</i>`).join('');
 }
 function renderLobby(k) {
   const l = lobbies[k], el = $('lob' + k);
-  el.innerHTML = `<canvas class="th"></canvas><div class="lch"><div><b>${mapName(l.type)}</b><span>${S.presets[l.preset]}</span></div><em id="lt${k}"></em></div><div class="tags">${lobbyTags(l)}</div><button class="go" data-lob="${k}">${S.enter}</button>`;
+  el.innerHTML = `<canvas class="th"></canvas><div class="lch"><div><b>${mapName(l.type)}</b><span>${S.presets[l.preset]}</span></div><em id="lt${k}"></em></div><div class="lpl">${svg('ally')}<b id="lp${k}"></b><div class="bar"><i id="lpb${k}"></i></div></div><div class="tags">${lobbyTags(l)}</div><button class="go" data-lob="${k}">${S.enter}</button>`;
+  lobbyCount(k);
   drawThumb(el.querySelector('canvas'), thumbMap(l.type, l.seed), theme);
 }
 function initLobbies() {
@@ -48,22 +107,88 @@ function initLobbies() {
   lobbies.forEach((_, k) => renderLobby(k));
   tickLobbies();
 }
+function lobbyCount(k) {
+  const l = lobbies[k], a = $('lp' + k), b = $('lpb' + k);
+  if (a) a.textContent = `${l.roster.length}/${l.slots}`;
+  if (b) b.style.width = (l.roster.length / l.slots * 100).toFixed(0) + '%';
+}
 function tickLobbies() {
   if (phase !== 'menu') return;
   const now = Date.now();
   lobbies.forEach((l, k) => {
+    if (l.room) return;
     if (l.ends <= now) { lobbies[k] = makeLobby(k); renderLobby(k); }
+    else if (lobbyLife(l, now)) lobbyCount(k);
     const el = $('lt' + k); if (el) el.textContent = mmss((lobbies[k].ends - now) / 1000);
   });
 }
 $('lobs').addEventListener('click', e => {
   const b = e.target.closest('[data-lob]'); if (!b) return;
-  const l = lobbies[+b.dataset.lob];
-  startGame({ type: l.type, size: l.size, bots: l.bots, diff: l.diff, mods: l.mods, seed: l.seed, teams: l.teams || 0 });
+  openRoom(+b.dataset.lob);
 });
 
+// ---------- waiting room ----------
+// A live player who joins takes the seat of the strongest person-like bot, so the room never looks emptier
+// and newcomers do not meet the toughest opponent. The real server does the same (docs/multiplayer.md).
+let room = null;
+function openRoom(k) {
+  const l = lobbies[k], now = Date.now();
+  const nm = ($('nm').value.trim() || S.player).slice(0, 16);
+  let si = -1;
+  l.roster.forEach((r, i) => { if (!r.me && (si < 0 || r.skill > l.roster[si].skill)) si = i; });
+  const me = { name: nm, me: true, rt: store.get().rating || 1000, flag: prof().flag || 0 };
+  if (si >= 0 && l.roster.length >= Math.min(l.slots, 3)) l.roster.splice(si, 1, me); else l.roster.push(me);
+  l.room = true;
+  room = { k, l, ends: Math.min(l.ends, now + 9000 + Math.random() * 9000), shown: 0 };
+  l.next = now + 700 + Math.random() * 1200;
+  $('rmMap').textContent = mapName(l.type); $('rmPre').textContent = S.presets[l.preset];
+  $('rmTags').innerHTML = lobbyTags(l);
+  drawThumb($('rmTh'), thumbMap(l.type, l.seed), theme);
+  $('rmAi').textContent = `${S.aiW}: ${l.nations} ${S.nationsW}` + (l.tribes ? ` · ${l.tribes} ${S.tribesW}` : '');
+  $('rmList').innerHTML = '';
+  show('room', true); buzz();
+  renderRoom(true);
+}
+function renderRoom(all) {
+  const l = room.l, list = $('rmList');
+  if (all || list.children.length !== l.slots || room.shown !== l.roster.map(r => r.name).join('|')) {
+    room.shown = l.roster.map(r => r.name).join('|');
+    let h = '';
+    for (let i = 0; i < l.slots; i++) {
+      const r = l.roster[i];
+      h += r ? `<div class="${r.me ? 'me' : ''}"><canvas data-f="${r.flag}"></canvas><span>${esc(r.name)}${r.me ? ` (${S.youW})` : ''}</span><small>${rankName(r.rt)}</small></div>` : '<div class="emp"><span>…</span></div>';
+    }
+    list.innerHTML = h;
+    list.querySelectorAll('canvas[data-f]').forEach(cv => { cv.width = 42; cv.height = 28; drawFlag(cv.getContext('2d'), FLAGS[+cv.dataset.f] || FLAGS[0], 0, 0, 42, 28); });
+  }
+  const now = Date.now(), full = l.roster.length >= l.slots;
+  $('rmCnt').textContent = `${S.playersL} ${l.roster.length}/${l.slots}`;
+  $('rmTime').textContent = mmss((room.ends - now) / 1000);
+  $('rmGo').textContent = full || room.ends - now < 5000 ? `${S.startsIn} ${Math.max(0, Math.ceil((room.ends - now) / 1000))}` : S.waitP;
+}
+function tickRoom() {
+  if (!room) return;
+  const l = room.l, now = Date.now();
+  if (lobbyLife(l, now, 2200) && l.roster.length >= l.slots) room.ends = Math.min(room.ends, now + 4000);
+  if (now >= room.ends) {
+    const c = { type: l.type, size: l.size, nations: l.nations, tribes: l.tribes, diff: l.diff, mods: l.mods, seed: l.seed, teams: l.teams || 0, roster: l.roster.filter(r => !r.me) };
+    lobbies[room.k] = makeLobby(room.k); renderLobby(room.k);
+    room = null; show('room', false);
+    startGame(c); return;
+  }
+  renderRoom(false);
+}
+function leaveRoom() {
+  if (!room) return;
+  const l = room.l, i = l.roster.findIndex(r => r.me);
+  if (i >= 0) l.roster.splice(i, 1);
+  l.room = false; room = null; show('room', false); lobbyCount(lobbies.indexOf(l));
+}
+$('rmLeave').addEventListener('click', leaveRoom);
+$('rmBack').addEventListener('click', leaveRoom);
+
 // ---------- create lobby ----------
-const cfgC = { type: 'europe', size: 'normal', bots: 12, diff: 'normal', mods: {} };
+const cfgC = { type: 'europe', size: 'normal', bots: 12, tribes: 15, diff: 'normal', mods: {} };
 function openCreate() {
   const tile = t => `<button data-map="${t}" class="${t === cfgC.type ? 'on' : ''}"><canvas class="th"></canvas>${mapName(t)}</button>`;
   $('mgReal').innerHTML = E.REAL_TYPES.map(tile).join('');
@@ -87,13 +212,15 @@ function syncCreate() {
   });
   document.querySelectorAll('#cTeams button').forEach(b => b.classList.toggle('on', +b.dataset.v === (cfgC.teams | 0)));
   $('cBots').value = cfgC.bots; $('cBotsV').textContent = cfgC.bots;
+  if (cfgC.tribes === undefined) cfgC.tribes = 15;
+  $('cTribes').value = cfgC.tribes; $('cTribesV').textContent = cfgC.tribes;
   show('hugeWarn', cfgC.size === 'huge');
 }
 $('create').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.map) cfgC.type = t.dataset.map;
   else if (t.dataset.mod) { const k = t.dataset.mod; if (cfgC.mods[k]) delete cfgC.mods[k]; else cfgC.mods[k] = true; }
-  else if (t.parentNode.id === 'cSize') { cfgC.size = t.dataset.v; cfgC.bots = { compact: 7, normal: 12, large: 18, huge: 26 }[cfgC.size]; }
+  else if (t.parentNode.id === 'cSize') { cfgC.size = t.dataset.v; cfgC.bots = { compact: 7, normal: 12, large: 18, huge: 26 }[cfgC.size]; cfgC.tribes = { compact: 5, normal: 15, large: 30, huge: 50 }[cfgC.size]; }
   else if (t.parentNode.id === 'cDiff') cfgC.diff = t.dataset.v;
   else if (t.closest('#cTeams')) cfgC.teams = +t.closest('button').dataset.v;
   else if (t.hasAttribute('data-close')) { show('create', false); return; }
@@ -105,6 +232,7 @@ $('create').addEventListener('click', e => {
   syncCreate();
 });
 $('cBots').addEventListener('input', e => { cfgC.bots = +e.target.value; $('cBotsV').textContent = cfgC.bots; });
+$('cTribes').addEventListener('input', e => { cfgC.tribes = +e.target.value; $('cTribesV').textContent = cfgC.tribes; });
 
 // ---------- shop ----------
 function renderTok() { const t = prof().tokens; $('bTok').innerHTML = `${svg('gem')}${t}`; $('sTok').innerHTML = `${svg('gem')}${t}`; }
@@ -242,17 +370,24 @@ function startGame(c) {
     const nm = ($('nm').value.trim() || S.player).slice(0, 16);
     store.patch({ name: nm });
     g.addPlayer(nm, myColor.slice(), true);
-    let n = Math.max(1, Math.min(30, c.bots | 0));
-    if (cfg.realStart && g.map.spawns) n = Math.min(n, g.map.spawns.length);
+    const roster = (c.roster || []).slice(0, 40);
+    let n = Math.max(roster.length ? 0 : 1, Math.min(40, (c.nations !== undefined ? c.nations : c.bots) | 0));
+    if (cfg.realStart && g.map.spawns) n = Math.max(0, Math.min(n, g.map.spawns.length - roster.length));
     const names = botNames(g.map, n);
     for (let k = 0; k < n; k++) g.addPlayer(names[k], botColor(k), false, c.diff);
+    pendingP = [];
+    roster.forEach((r, i) => { const id = g.addPlayer(r.name, botColor(n + i + 3), false, c.diff, 'player', r.skill); pendingP.push({ id, at: 800 + Math.random() * 11000 }); });
+    tribeUsed = new Set();
+    const nt = Math.max(0, Math.min(E.MAXP - 1 - g.players.length, c.tribes | 0));
+    for (let k = 0; k < nt; k++) g.addPlayer(tribeName(), tribeColor(), false, c.diff, 'tribe');
     if (cfg.teams) {
       g.assignTeams(cfg.teams);
       const cnt = {};
-      for (const p of g.players) if (p && !p.human) { cnt[p.team] = (cnt[p.team] || 0) + 1; p.color = teamColor(p.team, cnt[p.team]); }
+      for (const p of g.players) if (p && !p.human && p.team) { cnt[p.team] = (cnt[p.team] || 0) + 1; p.color = teamColor(p.team, cnt[p.team]); }
     }
-    flagOf = g.players.map(p => p ? (p.human ? FLAGS[prof().flag || 0] : randFlag()) : null);
-    if (cfg.realStart) g.realBorders(); else g.spawnBots();
+    flagOf = g.players.map(p => p ? (p.human ? FLAGS[prof().flag || 0] : p.kind === 'tribe' ? null : p.kind === 'player' ? FLAGS[roster[p.id - 2 - n].flag] || randFlag() : randFlag()) : null);
+    if (cfg.realStart) { g.realBorders(); pendingP = pendingP.filter(q => !g.players[q.id].spawned); }
+    g.spawnBots();
     hideGameUi();
     phase = 'spawn'; endShown = false; paused = false; lastInc = {}; hints = {}; speed = mods.fast ? 2 : 1; lastGame = c;
     buildGrid();
@@ -260,17 +395,28 @@ function startGame(c) {
     $('lbm').textContent = [mapName(c.type), S.sizes[c.size]].concat(Object.keys(mods).map(k => S.mods[k])).join(' · ');
     show('menu', false); show('load', false);
     if (mods.randomSpawn && !cfg.realStart) { g.randomHumanSpawn(); startPlay(); return; }
-    spawnLeft = cfg.realStart ? 25000 : 15000; $('bGo').disabled = true;
+    spawnLeft = spawnTotal = cfg.realStart ? 25000 : 15000; $('bGo').disabled = true;
     $('spawn').querySelector('b').textContent = cfg.realStart ? S.pickCountry : (S.ui ? S.ui.pick : 'Выберите стартовую точку');
     $('spawn').querySelector('[data-i="pickSub"]').textContent = cfg.realStart ? S.pickCountrySub : (S.ui ? S.ui.pickSub : 'Нажмите на свободную землю');
     show('spawn', true);
   }, 30);
 }
-let lastGame = null;
+let lastGame = null, pendingP = [], spawnTotal = 15000;
+// person-like players drop onto the map one by one during the spawn phase, some right next to you
+function spawnPending(all) {
+  if (!pendingP.length) return;
+  const el = spawnTotal - spawnLeft, h = game.players[game.human];
+  pendingP = pendingP.filter(q => {
+    if (!all && q.at > el) return true;
+    game.spawnOne(q.id, !all && h.spawned && Math.random() < 0.35 ? h.capCell : -1);
+    return false;
+  });
+}
 
 function startPlay() {
   if (phase !== 'spawn') return;
   if (!game.players[game.human].spawned) game.randomHumanSpawn();
+  spawnPending(true);
   game.begin();
   phase = 'play'; acc = 0; sabBy = {};
   MS = { start: Date.now(), type: lastGame ? lastGame.type : '', diff: lastGame ? lastGame.diff : 'normal', teams: game.cfg.teams, scen: lastGame && lastGame.scen };
@@ -292,7 +438,7 @@ function menuStats() {
 
 $('bCreate').addEventListener('click', openCreate);
 $('bGo').addEventListener('click', startPlay);
-$('bAgain').addEventListener('click', () => { if (lastGame) startGame(Object.assign({}, lastGame, { seed: (Math.random() * 2 ** 31) >>> 0 })); });
+$('bAgain').addEventListener('click', () => { if (lastGame) startGame(Object.assign({}, lastGame, { seed: (Math.random() * 2 ** 31) >>> 0 }, lastGame.roster ? { roster: fakeRoster(lastGame.roster.length) } : {})); });
 $('bMenu').addEventListener('click', toMenu);
 $('bCont').addEventListener('click', () => { show('end', false); paused = false; });
 $('bLb').addEventListener('click', () => { $('lb').hidden = !$('lb').hidden; renderHud(); });
@@ -327,7 +473,7 @@ function initTG() {
   } catch (e) {}
 }
 
-let lastHud = 0, lastT = performance.now(), lastLob = 0;
+let lastHud = 0, lastT = performance.now(), lastLob = 0, lastRoom = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(250, now - lastT); lastT = now;
@@ -339,8 +485,10 @@ function frame(now) {
     game.events.length = 0;
     if (game.tick > 3000 || game.players.filter(p => p && p.alive).length < 2) startDemo();
     if (now - lastLob > 1000) { lastLob = now; tickLobbies(); }
+    if (room && now - lastRoom > 250) { lastRoom = now; tickRoom(); }
   } else if (phase === 'spawn') {
     spawnLeft -= dt;
+    spawnPending(false);
     $('cd').textContent = Math.max(0, Math.ceil(spawnLeft / 1000)) + ' ' + S.s;
     if (spawnLeft <= 0) startPlay();
   } else if (phase === 'play' && !paused) {

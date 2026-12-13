@@ -1,6 +1,6 @@
 {
   "name": "rubiz",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "Рубеж — territory-capture strategy for Telegram Mini Apps (OpenFront-style io-RTS)",
   "scripts": {
